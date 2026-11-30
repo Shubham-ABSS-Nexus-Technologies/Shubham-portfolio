@@ -1,7 +1,7 @@
 {
   "name": "shubham-kumar-portfolio",
   "version": "1.0.0",
-  "description": "Premium responsive portfolio for Shubham Kumar",
+  "description": "Official portfolio of Shubham Kumar - Founder & CEO of ABSS Nexus Technologies, Former President of Impact Nexus Club, and BCA (AI/DS) Scholar",
   "scripts": {
     "dev": "python3 -m http.server 3000"
   },
