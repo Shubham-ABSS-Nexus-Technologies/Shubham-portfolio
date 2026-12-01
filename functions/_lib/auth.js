@@ -133,11 +133,8 @@ export async function isAuthenticated(request, env) {
 }
 
 export async function requireAdmin(request, env) {
-  if (!env || !env.ADMIN_PASSWORD) {
-    return json({ error: 'ADMIN_PASSWORD secret is not configured in Cloudflare Worker settings.' }, 503);
-  }
-  if (!env.DB) {
-    return json({ error: 'Cloudflare D1 binding "DB" is not connected in Cloudflare Worker settings.' }, 503);
+  if (!env || !env.ADMIN_PASSWORD || !env.DB) {
+    return json({ error: 'Service unavailable.' }, 503);
   }
   const authed = await isAuthenticated(request, env);
   if (!authed) {

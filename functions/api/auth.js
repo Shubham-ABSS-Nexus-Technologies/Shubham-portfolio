@@ -17,10 +17,7 @@ export async function onRequestGet({ request, env }) {
 
 export async function onRequestPost({ request, env }) {
   if (!env || !env.ADMIN_PASSWORD) {
-    return json(
-      { error: 'ADMIN_PASSWORD secret is missing in Cloudflare Worker Variables and Secrets.' },
-      503
-    );
+    return json({ error: 'Admin access is not activated yet.' }, 503);
   }
 
   try {
@@ -28,7 +25,7 @@ export async function onRequestPost({ request, env }) {
     const password = typeof body.password === 'string' ? body.password : '';
     const valid = await verifyAdminPassword(password, env);
     if (!valid) {
-      return json({ error: 'Invalid founder passcode.' }, 401);
+      return json({ error: 'Invalid passcode.' }, 401);
     }
 
     const cookie = await createSessionCookie(request, env);
