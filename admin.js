@@ -1,111 +1,19 @@
 document.addEventListener('DOMContentLoaded', () => {
   const state = {
-    demoMode: false,
     authenticated: false,
     health: { dbConfigured: false, authConfigured: false },
     inquiriesFilter: 'all',
     inquiriesQuery: '',
     bookingsFilter: 'all',
-    inquiriesCache: [],
-    demoData: {
-      overview: {
-        stats: {
-          totalInquiries: 2,
-          unreadInquiries: 1,
-          totalBookings: 2,
-          confirmedBookings: 1,
-          pageViews: 148,
-          aiOpens: 39,
-          ctaClicks: 24,
-          aiQueries: 61
-        },
-        topTopics: [
-          { matched_topic: 'ABSS Nexus Services', hits: 22 },
-          { matched_topic: 'Founder Biography', hits: 17 },
-          { matched_topic: 'Schedule Strategy Call', hits: 14 },
-          { matched_topic: 'Impact Nexus Club', hits: 8 }
-        ],
-        topPages: [
-          { page_path: '/index.html', views: 74 },
-          { page_path: '/projects.html', views: 31 },
-          { page_path: '/services.html', views: 22 },
-          { page_path: '/contact.html', views: 21 }
-        ]
-      },
-      inquiries: [
-        {
-          id: 101,
-          name: 'Aarav Mehta (Sample)',
-          email: 'aarav.mehta@example.com',
-          inquiry_type: 'Enterprise IT Solutions',
-          message: 'Looking to partner with ABSS Nexus Technologies for cloud migration and automated billing workflow.',
-          status: 'new',
-          created_at: '2026-12-01 09:45:00'
-        },
-        {
-          id: 100,
-          name: 'Riya Sharma (Sample)',
-          email: 'riya.sharma@example.com',
-          inquiry_type: 'Partnership & Collaboration',
-          message: 'Interested in collaborating on a campus AI & Data Science workshop with your team.',
-          status: 'replied',
-          created_at: '2026-11-30 18:10:00'
-        }
-      ],
-      bookings: [
-        {
-          id: 201,
-          name: 'Vikram Singh (Sample)',
-          email: 'vikram@example.com',
-          slot: 'Tomorrow at 4:00 PM IST',
-          agenda: 'Cloud Architecture Consulting',
-          status: 'confirmed',
-          created_at: '2026-12-01 08:20:00'
-        },
-        {
-          id: 200,
-          name: 'Neha Verma (Sample)',
-          email: 'neha@example.com',
-          slot: 'Day After at 11:00 AM IST',
-          agenda: 'MSME Digital Transformation',
-          status: 'completed',
-          created_at: '2026-11-29 14:15:00'
-        }
-      ],
-      settings: {
-        announcement_enabled: '0',
-        announcement_text: 'Now accepting Q1 2027 Enterprise Cloud & AI Automation consultations at ABSS Nexus Technologies.',
-        announcement_link: 'https://abssnexus.in',
-        hero_badge: 'Tech Entrepreneur & Founder',
-        metrics_json: '{"students":"500","projects":"15","retention":"99","leadership":"1"}'
-      },
-      projects: [],
-      aiKnowledge: [
-        {
-          id: 301,
-          keywords: 'pricing, cost, quote, package',
-          category: 'Business Pricing',
-          answer_en: 'Project pricing at ABSS Nexus Technologies depends on scope and architecture. Book a 15-min discovery call for a tailored enterprise proposal!',
-          answer_hi: 'ABSS Nexus Technologies par project pricing scope aur requirements par depend karti hai. Exact quote ke liye aap 15-min strategy call book kar sakte hain!',
-          hits: 9,
-          active: 1
-        }
-      ],
-      aiLogs: [
-        { query: 'ABSS Nexus kya services deta hai?', matched_topic: 'services', page_path: '/index.html', created_at: '2026-12-01 10:12:00' },
-        { query: 'How can I book a call with Shubham?', matched_topic: 'meeting', page_path: '/contact.html', created_at: '2026-12-01 09:30:00' }
-      ]
-    }
+    inquiriesCache: []
   };
 
-  // Elements
   const authView = document.getElementById('admin-auth-view');
   const dashboardView = document.getElementById('admin-dashboard-view');
   const logoutBtn = document.getElementById('admin-logout-btn');
   const loginForm = document.getElementById('admin-login-form');
   const loginError = document.getElementById('admin-login-error');
-  const demoPreviewBox = document.getElementById('demo-preview-box');
-  const demoBanner = document.getElementById('demo-mode-banner');
+  const setupGuide = document.getElementById('cloud-setup-guide');
   const toastEl = document.getElementById('admin-toast');
 
   function esc(str) {
@@ -134,6 +42,9 @@ document.addEventListener('DOMContentLoaded', () => {
       ...options
     });
     const data = await res.json().catch(() => ({}));
+    if (res.status === 401 && state.authenticated) {
+      exitToLogin();
+    }
     if (!res.ok) {
       throw new Error(data.error || `Request failed (${res.status})`);
     }
@@ -170,7 +81,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const res = await fetch('/api/health', { cache: 'no-store' });
       const contentType = res.headers.get('content-type') || '';
       if (!res.ok || !contentType.includes('application/json')) {
-        throw new Error('Static server detected');
+        throw new Error('Worker API unavailable on current origin');
       }
       const health = await res.json();
       state.health = health;
@@ -179,33 +90,30 @@ document.addEventListener('DOMContentLoaded', () => {
       setStatusBadge('status-db-badge', health.dbConfigured && health.dbReady, 'Connected', 'Not Bound');
       setStatusBadge('status-auth-badge', health.authConfigured, 'Configured', 'Missing Secret');
 
-      if (!health.ok && demoPreviewBox) {
-        demoPreviewBox.style.display = 'block';
+      if (setupGuide) {
+        setupGuide.style.display = health.ok ? 'none' : 'block';
       }
 
       if (health.ok && health.authenticated) {
-        enterDashboard(false);
+        enterDashboard();
       }
     } catch {
       setStatusBadge('status-fn-badge', false, 'Online', 'Local Static');
-      setStatusBadge('status-db-badge', false, 'Connected', 'Needs Cloudflare');
-      setStatusBadge('status-auth-badge', false, 'Configured', 'Needs Cloudflare');
-      if (demoPreviewBox) demoPreviewBox.style.display = 'block';
+      setStatusBadge('status-db-badge', false, 'Connected', 'Pending');
+      setStatusBadge('status-auth-badge', false, 'Configured', 'Pending');
+      if (setupGuide) setupGuide.style.display = 'block';
     }
   }
 
-  function enterDashboard(isDemo) {
-    state.demoMode = isDemo;
-    state.authenticated = !isDemo;
+  function enterDashboard() {
+    state.authenticated = true;
     authView.style.display = 'none';
     dashboardView.style.display = 'grid';
-    logoutBtn.style.display = isDemo ? 'none' : 'inline-flex';
-    demoBanner.style.display = isDemo ? 'flex' : 'none';
+    logoutBtn.style.display = 'inline-flex';
     loadAllDashboardData();
   }
 
   function exitToLogin() {
-    state.demoMode = false;
     state.authenticated = false;
     dashboardView.style.display = 'none';
     authView.style.display = 'flex';
@@ -223,7 +131,7 @@ document.addEventListener('DOMContentLoaded', () => {
           body: JSON.stringify({ password: pwd })
         });
         document.getElementById('admin-password-input').value = '';
-        enterDashboard(false);
+        enterDashboard();
         showToast('Signed in to Founder Console');
       } catch (err) {
         loginError.textContent = err.message;
@@ -240,12 +148,6 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  const enterDemoBtn = document.getElementById('enter-demo-btn');
-  const exitDemoBtn = document.getElementById('exit-demo-btn');
-  if (enterDemoBtn) enterDemoBtn.addEventListener('click', () => enterDashboard(true));
-  if (exitDemoBtn) exitDemoBtn.addEventListener('click', exitToLogin);
-
-  // Tab Navigation
   function switchTab(tabName) {
     document.querySelectorAll('.admin-tab-btn').forEach(btn => {
       btn.classList.toggle('active', btn.dataset.tab === tabName);
@@ -263,21 +165,14 @@ document.addEventListener('DOMContentLoaded', () => {
     btn.addEventListener('click', () => switchTab(btn.dataset.jump));
   });
 
-  // Loaders
   async function loadAllDashboardData() {
     await Promise.all([loadOverview(), loadInquiries(), loadBookings(), loadContent(), loadAiPanel()]);
   }
 
   async function loadOverview() {
-    const data = state.demoMode
-      ? {
-          ...state.demoData.overview,
-          recentInquiries: state.demoData.inquiries.slice(0, 5),
-          recentBookings: state.demoData.bookings.slice(0, 5)
-        }
-      : await api('/api/admin/overview');
-
+    const data = await api('/api/admin/overview');
     const s = data.stats || {};
+
     document.getElementById('kpi-unread').textContent = s.unreadInquiries || 0;
     document.getElementById('kpi-total-inq').textContent = s.totalInquiries || 0;
     document.getElementById('kpi-bookings').textContent = s.totalBookings || 0;
@@ -331,7 +226,7 @@ document.addEventListener('DOMContentLoaded', () => {
             <strong>${esc(p.views)} views</strong>
           </div>
         `).join('')
-      : '<div class="empty-state">Analytics populate as visitors browse.</div>';
+      : '<div class="empty-state">Analytics populate automatically as visitors browse.</div>';
 
     const topTopicsEl = document.getElementById('overview-top-topics');
     topTopicsEl.innerHTML = (data.topTopics || []).length
@@ -345,23 +240,14 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   async function loadInquiries() {
-    let items;
-    if (state.demoMode) {
-      items = state.demoData.inquiries.filter(i => state.inquiriesFilter === 'all' || i.status === state.inquiriesFilter);
-      if (state.inquiriesQuery) {
-        const q = state.inquiriesQuery.toLowerCase();
-        items = items.filter(i => `${i.name} ${i.email} ${i.inquiry_type} ${i.message}`.toLowerCase().includes(q));
-      }
-    } else {
-      const qs = new URLSearchParams({ status: state.inquiriesFilter, q: state.inquiriesQuery });
-      const res = await api(`/api/admin/inquiries?${qs.toString()}`);
-      items = res.items || [];
-    }
-
+    const qs = new URLSearchParams({ status: state.inquiriesFilter, q: state.inquiriesQuery });
+    const res = await api(`/api/admin/inquiries?${qs.toString()}`);
+    const items = res.items || [];
     state.inquiriesCache = items;
+
     const container = document.getElementById('inquiries-list');
     if (!items.length) {
-      container.innerHTML = '<div class="glass-card empty-state">No matching inquiries found.</div>';
+      container.innerHTML = '<div class="glass-card empty-state">No inquiries found.</div>';
       return;
     }
 
@@ -386,9 +272,8 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   async function loadBookings() {
-    const items = state.demoMode
-      ? state.demoData.bookings.filter(b => state.bookingsFilter === 'all' || b.status === state.bookingsFilter)
-      : (await api(`/api/admin/bookings?status=${encodeURIComponent(state.bookingsFilter)}`)).items || [];
+    const res = await api(`/api/admin/bookings?status=${encodeURIComponent(state.bookingsFilter)}`);
+    const items = res.items || [];
 
     const container = document.getElementById('bookings-list');
     if (!items.length) {
@@ -400,7 +285,7 @@ document.addEventListener('DOMContentLoaded', () => {
       <article class="glass-card record-item">
         <div class="record-top">
           <div>
-            <div class="record-title">${esc(item.name)} — ${esc(item.slot)}</div>
+            <div class="record-title">${esc(item.name)} &mdash; ${esc(item.slot)}</div>
             <div class="record-meta">${esc(item.email)} &bull; Agenda: ${esc(item.agenda)} &bull; Booked: ${esc(item.created_at)}</div>
           </div>
           <span class="status-pill status-${esc(item.status)}">${esc(item.status)}</span>
@@ -416,11 +301,9 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   async function loadContent() {
-    const data = state.demoMode
-      ? { settings: state.demoData.settings, projects: state.demoData.projects }
-      : await api('/api/admin/content');
-
+    const data = await api('/api/admin/content');
     const s = data.settings || {};
+
     document.getElementById('setting-hero-badge').value = s.hero_badge || 'Tech Entrepreneur & Founder';
     document.getElementById('setting-announcement-enabled').value = s.announcement_enabled || '0';
     document.getElementById('setting-announcement-text').value = s.announcement_text || '';
@@ -453,12 +336,10 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   async function loadAiPanel() {
-    const data = state.demoMode
-      ? { knowledge: state.demoData.aiKnowledge, logs: state.demoData.aiLogs }
-      : await api('/api/admin/ai-kb');
-
+    const data = await api('/api/admin/ai-kb');
     const rulesEl = document.getElementById('ai-rules-list');
     const rules = data.knowledge || [];
+
     rulesEl.innerHTML = rules.length
       ? rules.map(r => `
           <div class="glass-card record-item">
@@ -490,7 +371,6 @@ document.addEventListener('DOMContentLoaded', () => {
       : '<div class="empty-state">No visitor AI questions logged yet.</div>';
   }
 
-  // Filter & Search Listeners
   document.getElementById('inquiry-filters')?.addEventListener('click', (e) => {
     const pill = e.target.closest('.filter-pill');
     if (!pill) return;
@@ -519,19 +399,14 @@ document.addEventListener('DOMContentLoaded', () => {
     showToast('Dashboard refreshed');
   });
 
-  // Delegated Action Handlers (Inquiries, Bookings, Projects, AI Rules)
   document.addEventListener('click', async (e) => {
     const inqStatusBtn = e.target.closest('[data-inq-status]');
     if (inqStatusBtn) {
-      const id = Number(inqStatusBtn.dataset.id);
-      const status = inqStatusBtn.dataset.inqStatus;
-      if (state.demoMode) {
-        const item = state.demoData.inquiries.find(x => x.id === id);
-        if (item) item.status = status;
-      } else {
-        await api('/api/admin/inquiries', { method: 'PATCH', body: JSON.stringify({ id, status }) });
-      }
-      showToast(`Inquiry marked ${status}`);
+      await api('/api/admin/inquiries', {
+        method: 'PATCH',
+        body: JSON.stringify({ id: Number(inqStatusBtn.dataset.id), status: inqStatusBtn.dataset.inqStatus })
+      });
+      showToast(`Inquiry marked ${inqStatusBtn.dataset.inqStatus}`);
       loadInquiries();
       loadOverview();
       return;
@@ -539,12 +414,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const inqDelBtn = e.target.closest('[data-inq-delete]');
     if (inqDelBtn) {
-      const id = Number(inqDelBtn.dataset.inqDelete);
-      if (state.demoMode) {
-        state.demoData.inquiries = state.demoData.inquiries.filter(x => x.id !== id);
-      } else {
-        await api(`/api/admin/inquiries?id=${id}`, { method: 'DELETE' });
-      }
+      await api(`/api/admin/inquiries?id=${Number(inqDelBtn.dataset.inqDelete)}`, { method: 'DELETE' });
       showToast('Inquiry deleted');
       loadInquiries();
       loadOverview();
@@ -553,15 +423,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const bookStatusBtn = e.target.closest('[data-book-status]');
     if (bookStatusBtn) {
-      const id = Number(bookStatusBtn.dataset.id);
-      const status = bookStatusBtn.dataset.bookStatus;
-      if (state.demoMode) {
-        const item = state.demoData.bookings.find(x => x.id === id);
-        if (item) item.status = status;
-      } else {
-        await api('/api/admin/bookings', { method: 'PATCH', body: JSON.stringify({ id, status }) });
-      }
-      showToast(`Booking marked ${status}`);
+      await api('/api/admin/bookings', {
+        method: 'PATCH',
+        body: JSON.stringify({ id: Number(bookStatusBtn.dataset.id), status: bookStatusBtn.dataset.bookStatus })
+      });
+      showToast(`Booking marked ${bookStatusBtn.dataset.bookStatus}`);
       loadBookings();
       loadOverview();
       return;
@@ -569,12 +435,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const bookDelBtn = e.target.closest('[data-book-delete]');
     if (bookDelBtn) {
-      const id = Number(bookDelBtn.dataset.bookDelete);
-      if (state.demoMode) {
-        state.demoData.bookings = state.demoData.bookings.filter(x => x.id !== id);
-      } else {
-        await api(`/api/admin/bookings?id=${id}`, { method: 'DELETE' });
-      }
+      await api(`/api/admin/bookings?id=${Number(bookDelBtn.dataset.bookDelete)}`, { method: 'DELETE' });
       showToast('Booking removed');
       loadBookings();
       loadOverview();
@@ -583,12 +444,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const projDelBtn = e.target.closest('[data-proj-delete]');
     if (projDelBtn) {
-      const id = Number(projDelBtn.dataset.projDelete);
-      if (state.demoMode) {
-        state.demoData.projects = state.demoData.projects.filter(x => x.id !== id);
-      } else {
-        await api(`/api/admin/content?id=${id}`, { method: 'DELETE' });
-      }
+      await api(`/api/admin/content?id=${Number(projDelBtn.dataset.projDelete)}`, { method: 'DELETE' });
       showToast('Project removed');
       loadContent();
       return;
@@ -596,14 +452,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const aiToggleBtn = e.target.closest('[data-ai-toggle]');
     if (aiToggleBtn) {
-      const id = Number(aiToggleBtn.dataset.aiToggle);
       const active = aiToggleBtn.dataset.active === '1';
-      if (state.demoMode) {
-        const rule = state.demoData.aiKnowledge.find(x => x.id === id);
-        if (rule) rule.active = active ? 1 : 0;
-      } else {
-        await api('/api/admin/ai-kb', { method: 'PUT', body: JSON.stringify({ id, active }) });
-      }
+      await api('/api/admin/ai-kb', {
+        method: 'PUT',
+        body: JSON.stringify({ id: Number(aiToggleBtn.dataset.aiToggle), active })
+      });
       showToast(active ? 'AI rule activated' : 'AI rule paused');
       loadAiPanel();
       return;
@@ -611,18 +464,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const aiDelBtn = e.target.closest('[data-ai-delete]');
     if (aiDelBtn) {
-      const id = Number(aiDelBtn.dataset.aiDelete);
-      if (state.demoMode) {
-        state.demoData.aiKnowledge = state.demoData.aiKnowledge.filter(x => x.id !== id);
-      } else {
-        await api(`/api/admin/ai-kb?id=${id}`, { method: 'DELETE' });
-      }
+      await api(`/api/admin/ai-kb?id=${Number(aiDelBtn.dataset.aiDelete)}`, { method: 'DELETE' });
       showToast('AI rule deleted');
       loadAiPanel();
     }
   });
 
-  // Save Settings Form
   document.getElementById('settings-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const settings = {
@@ -637,16 +484,10 @@ document.addEventListener('DOMContentLoaded', () => {
         leadership: document.getElementById('metric-leadership').value
       })
     };
-
-    if (state.demoMode) {
-      state.demoData.settings = settings;
-    } else {
-      await api('/api/admin/content', { method: 'PUT', body: JSON.stringify({ settings }) });
-    }
+    await api('/api/admin/content', { method: 'PUT', body: JSON.stringify({ settings }) });
     showToast('Live site settings saved!');
   });
 
-  // Add Project Form
   document.getElementById('add-project-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const payload = {
@@ -657,18 +498,12 @@ document.addEventListener('DOMContentLoaded', () => {
       description: document.getElementById('proj-desc').value.trim(),
       cta_text: 'Visit Live Portal'
     };
-
-    if (state.demoMode) {
-      state.demoData.projects.unshift({ id: Date.now(), ...payload });
-    } else {
-      await api('/api/admin/content', { method: 'POST', body: JSON.stringify(payload) });
-    }
+    await api('/api/admin/content', { method: 'POST', body: JSON.stringify(payload) });
     e.target.reset();
     showToast('Project published live!');
     loadContent();
   });
 
-  // Add AI Rule Form
   document.getElementById('add-ai-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const payload = {
@@ -677,18 +512,12 @@ document.addEventListener('DOMContentLoaded', () => {
       answer_en: document.getElementById('ai-answer-en').value.trim(),
       answer_hi: document.getElementById('ai-answer-hi').value.trim()
     };
-
-    if (state.demoMode) {
-      state.demoData.aiKnowledge.unshift({ id: Date.now(), hits: 0, active: 1, ...payload });
-    } else {
-      await api('/api/admin/ai-kb', { method: 'POST', body: JSON.stringify(payload) });
-    }
+    await api('/api/admin/ai-kb', { method: 'POST', body: JSON.stringify(payload) });
     e.target.reset();
     showToast('Shubham AI updated with new rule!');
     loadAiPanel();
   });
 
-  // CSV Export
   document.getElementById('export-inquiries-btn')?.addEventListener('click', () => {
     const rows = state.inquiriesCache || [];
     if (!rows.length) {

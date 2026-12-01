@@ -467,24 +467,6 @@ body:not(.light-theme) .admin-topbar {
   transform: translateY(0);
 }
 
-.demo-banner {
-  background: rgba(245, 158, 11, 0.12);
-  border: 1px solid rgba(245, 158, 11, 0.35);
-  color: #b45309;
-  padding: 0.65rem 1rem;
-  border-radius: 10px;
-  font-size: 0.83rem;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-}
-
-body:not(.light-theme) .demo-banner {
-  color: #fbbf24;
-}
-
 .empty-state {
   text-align: center;
   padding: 2.5rem 1rem;

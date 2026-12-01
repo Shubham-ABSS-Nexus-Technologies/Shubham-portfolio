@@ -74,13 +74,13 @@
         </button>
       </form>
 
-      <div id="demo-preview-box" style="display: none; margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--glass-border); text-align: center;">
-        <p style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.65rem;">
-          Running on static server or waiting for Cloudflare D1 setup? You can preview the full Admin UI with sample data right now:
-        </p>
-        <button type="button" id="enter-demo-btn" class="btn btn-secondary" style="width: 100%; justify-content: center;">
-          Preview Admin UI (Demo Mode)
-        </button>
+      <div id="cloud-setup-guide" class="setup-checklist" style="display: none; margin-top: 1rem;">
+        <div style="font-weight: 700; margin-bottom: 0.45rem;">Complete Production Activation (Cloudflare Dashboard):</div>
+        <ol style="padding-left: 1.15rem; margin: 0; line-height: 1.65; color: var(--text-muted);">
+          <li>Create D1 database <code>shubham-portfolio-db</code> in <strong>Storage &amp; Databases &rarr; D1</strong>.</li>
+          <li>Open Worker <strong><code>shubham-portfolio</code> &rarr; Settings &rarr; Bindings</strong> &rarr; Add D1 binding named <code>DB</code>.</li>
+          <li>Under <strong>Variables and Secrets</strong>, add <code>ADMIN_PASSWORD</code> and <code>ADMIN_SECRET</code>.</li>
+        </ol>
       </div>
     </div>
   </section>
@@ -111,10 +111,6 @@
 
     <!-- Tab Panels -->
     <section>
-      <div id="demo-mode-banner" class="demo-banner" style="display: none; margin-bottom: 1rem;">
-        <span><strong>Demo Preview Mode:</strong> Changes stay in browser preview until Cloudflare D1 (<code>DB</code>) &amp; <code>ADMIN_PASSWORD</code> are bound in Worker Settings.</span>
-        <button type="button" id="exit-demo-btn" class="btn btn-secondary admin-btn-sm">Back to Login</button>
-      </div>
 
       <!-- 1. OVERVIEW TAB -->
       <div class="admin-panel active" id="panel-overview">
