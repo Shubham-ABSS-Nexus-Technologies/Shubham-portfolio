@@ -143,7 +143,11 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   async function loadAllDashboardData() {
-    await Promise.all([loadOverview(), loadInquiries(), loadBookings(), loadContent(), loadAiPanel()]);
+    try {
+      await Promise.all([loadOverview(), loadInquiries(), loadBookings(), loadContent(), loadAiPanel()]);
+    } catch (err) {
+      showToast(err.message || 'Database not ready yet');
+    }
   }
 
   async function loadOverview() {
