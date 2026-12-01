@@ -68,6 +68,12 @@ const SCHEMA_STATEMENTS = [
     meta TEXT DEFAULT '',
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
   )`,
+  `CREATE TABLE IF NOT EXISTS auth_rate_limits (
+    ip_hash TEXT PRIMARY KEY,
+    failures INTEGER NOT NULL DEFAULT 0,
+    locked_until INTEGER NOT NULL DEFAULT 0,
+    updated_at INTEGER NOT NULL DEFAULT 0
+  )`,
   `INSERT OR IGNORE INTO site_settings (key, value) VALUES
     ('announcement_enabled', '0'),
     ('announcement_text', 'Now accepting Q1 2027 Enterprise Cloud & AI Automation consultations at ABSS Nexus Technologies.'),

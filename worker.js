@@ -51,7 +51,20 @@ export default {
     }
 
     if (env && env.ASSETS) {
-      return env.ASSETS.fetch(request);
+      const assetRes = await env.ASSETS.fetch(request);
+      if (url.pathname === '/admin' || url.pathname === '/admin.html') {
+        const headers = new Headers(assetRes.headers);
+        headers.set('X-Frame-Options', 'DENY');
+        headers.set('X-Content-Type-Options', 'nosniff');
+        headers.set('X-Robots-Tag', 'noindex, nofollow');
+        headers.set('Cache-Control', 'no-store');
+        return new Response(assetRes.body, {
+          status: assetRes.status,
+          statusText: assetRes.statusText,
+          headers
+        });
+      }
+      return assetRes;
     }
 
     return new Response('Static assets binding (ASSETS) not configured.', { status: 500 });
