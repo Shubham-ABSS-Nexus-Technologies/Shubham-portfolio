@@ -38,50 +38,25 @@
     </div>
   </header>
 
-  <!-- Gate / Cloud Setup & Login View -->
+  <!-- Clean Founder Login View -->
   <section id="admin-auth-view" class="admin-auth-wrap">
-    <div class="glass-card admin-auth-card">
+    <div class="glass-card admin-auth-card" style="max-width: 410px;">
       <span class="meeting-tag">ABSS Nexus Technologies</span>
-      <h2 style="font-size: 1.5rem; margin-bottom: 0.35rem;">Founder Admin Console</h2>
-      <p style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 1.25rem;">
-        Manage inquiries, 15-min call bookings, live site settings, projects, and Shubham AI from one secure portal.
+      <h2 style="font-size: 1.55rem; margin-bottom: 0.35rem;">Founder Admin</h2>
+      <p style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 1.5rem;">
+        Sign in to manage inquiries, call bookings, and live portfolio settings.
       </p>
 
-      <div id="cloud-status-box" class="setup-checklist" style="margin-bottom: 1.25rem;">
-        <div style="font-weight: 700; margin-bottom: 0.5rem;">Cloudflare Worker Backend Status</div>
-        <div class="setup-item">
-          <span id="status-fn-badge" class="setup-badge pending">Checking</span>
-          <span>Worker API Router (<code>/api/*</code>)</span>
-        </div>
-        <div class="setup-item">
-          <span id="status-db-badge" class="setup-badge pending">Checking</span>
-          <span>Cloudflare D1 Database Binding (<code>DB</code>)</span>
-        </div>
-        <div class="setup-item">
-          <span id="status-auth-badge" class="setup-badge pending">Checking</span>
-          <span>Founder Secret (<code>ADMIN_PASSWORD</code>)</span>
-        </div>
-      </div>
-
-      <form id="admin-login-form" style="display: flex; flex-direction: column; gap: 0.85rem;">
+      <form id="admin-login-form" style="display: flex; flex-direction: column; gap: 1rem;">
         <div class="admin-field">
-          <label for="admin-password-input">Founder Passcode</label>
-          <input type="password" id="admin-password-input" placeholder="Enter your ADMIN_PASSWORD" autocomplete="current-password" required>
+          <label for="admin-password-input">Passcode</label>
+          <input type="password" id="admin-password-input" placeholder="Enter your passcode" autocomplete="current-password" required>
         </div>
         <div id="admin-login-error" style="display: none; color: #ef4444; font-size: 0.83rem; font-weight: 600;"></div>
         <button type="submit" id="admin-login-submit" class="btn btn-primary" style="width: 100%; justify-content: center;">
-          Sign In to Admin Console
+          Sign In
         </button>
       </form>
-
-      <div id="cloud-setup-guide" class="setup-checklist" style="display: none; margin-top: 1rem;">
-        <div style="font-weight: 700; margin-bottom: 0.45rem;">Complete Production Activation (Cloudflare Dashboard):</div>
-        <ol style="padding-left: 1.15rem; margin: 0; line-height: 1.65; color: var(--text-muted);">
-          <li>Create D1 database <code>shubham-portfolio-db</code> in <strong>Storage &amp; Databases &rarr; D1</strong>.</li>
-          <li>Open Worker <strong><code>shubham-portfolio</code> &rarr; Settings &rarr; Bindings</strong> &rarr; Add D1 binding named <code>DB</code>.</li>
-          <li>Under <strong>Variables and Secrets</strong>, add <code>ADMIN_PASSWORD</code> and <code>ADMIN_SECRET</code>.</li>
-        </ol>
-      </div>
     </div>
   </section>
 

@@ -13,7 +13,6 @@ document.addEventListener('DOMContentLoaded', () => {
   const logoutBtn = document.getElementById('admin-logout-btn');
   const loginForm = document.getElementById('admin-login-form');
   const loginError = document.getElementById('admin-login-error');
-  const setupGuide = document.getElementById('cloud-setup-guide');
   const toastEl = document.getElementById('admin-toast');
 
   function esc(str) {
@@ -69,40 +68,18 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  function setStatusBadge(elId, ok, okText, pendingText) {
-    const el = document.getElementById(elId);
-    if (!el) return;
-    el.className = `setup-badge ${ok ? 'ok' : 'pending'}`;
-    el.textContent = ok ? okText : pendingText;
-  }
-
   async function initHealth() {
     try {
       const res = await fetch('/api/health', { cache: 'no-store' });
       const contentType = res.headers.get('content-type') || '';
-      if (!res.ok || !contentType.includes('application/json')) {
-        throw new Error('Worker API unavailable on current origin');
-      }
+      if (!res.ok || !contentType.includes('application/json')) return;
       const health = await res.json();
       state.health = health;
-
-      setStatusBadge('status-fn-badge', true, 'Online', 'Offline');
-      setStatusBadge('status-db-badge', health.dbConfigured && health.dbReady, 'Connected', 'Not Bound');
-      setStatusBadge('status-auth-badge', health.authConfigured, 'Configured', 'Missing Secret');
-
-      if (setupGuide) {
-        setupGuide.style.display = health.ok ? 'none' : 'block';
-      }
 
       if (health.ok && health.authenticated) {
         enterDashboard();
       }
-    } catch {
-      setStatusBadge('status-fn-badge', false, 'Online', 'Local Static');
-      setStatusBadge('status-db-badge', false, 'Connected', 'Pending');
-      setStatusBadge('status-auth-badge', false, 'Configured', 'Pending');
-      if (setupGuide) setupGuide.style.display = 'block';
-    }
+    } catch { /* silent when backend unavailable */ }
   }
 
   function enterDashboard() {
