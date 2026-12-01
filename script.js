@@ -1,11 +1,13 @@
 document.addEventListener('DOMContentLoaded', () => {
 
   /* ==========================================
-     1. THEME SYSTEM (DARK / LIGHT TOGGLE)
+     1. THEME SYSTEM (LIGHT DEFAULT / DARK TOGGLE)
      ========================================== */
-  const savedTheme = localStorage.getItem('portfolio_theme') || 'dark';
+  const savedTheme = localStorage.getItem('portfolio_theme') || 'light';
   if (savedTheme === 'light') {
     document.body.classList.add('light-theme');
+  } else {
+    document.body.classList.remove('light-theme');
   }
 
   function updateThemeIcons() {
@@ -34,29 +36,67 @@ document.addEventListener('DOMContentLoaded', () => {
   updateThemeIcons();
 
   /* ==========================================
-     2. MOBILE DRAWER MENU
+     2. MOBILE DRAWER MENU & OVERLAY
      ========================================== */
   const navToggle = document.querySelector('.nav-toggle');
   const mobileDrawer = document.querySelector('.mobile-drawer');
   const mobileNavLinks = document.querySelectorAll('.mobile-nav-link');
+  
+  // Ensure mobile overlay exists in DOM
+  let mobileOverlay = document.querySelector('.mobile-overlay');
+  if (!mobileOverlay && mobileDrawer) {
+    mobileOverlay = document.createElement('div');
+    mobileOverlay.className = 'mobile-overlay';
+    document.body.appendChild(mobileOverlay);
+  }
 
-  function toggleMenu() {
+  function openMobileMenu() {
     if (!navToggle || !mobileDrawer) return;
-    navToggle.classList.toggle('open');
-    mobileDrawer.classList.toggle('open');
-    document.body.style.overflow = mobileDrawer.classList.contains('open') ? 'hidden' : '';
+    navToggle.classList.add('open');
+    navToggle.setAttribute('aria-expanded', 'true');
+    mobileDrawer.classList.add('open');
+    if (mobileOverlay) mobileOverlay.classList.add('open');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeMobileMenu() {
+    if (!navToggle || !mobileDrawer) return;
+    navToggle.classList.remove('open');
+    navToggle.setAttribute('aria-expanded', 'false');
+    mobileDrawer.classList.remove('open');
+    if (mobileOverlay) mobileOverlay.classList.remove('open');
+    document.body.style.overflow = '';
+  }
+
+  function toggleMobileMenu() {
+    if (mobileDrawer && mobileDrawer.classList.contains('open')) {
+      closeMobileMenu();
+    } else {
+      openMobileMenu();
+    }
   }
 
   if (navToggle && mobileDrawer) {
-    navToggle.addEventListener('click', toggleMenu);
+    navToggle.setAttribute('aria-expanded', 'false');
+    navToggle.addEventListener('click', (e) => {
+      e.stopPropagation();
+      toggleMobileMenu();
+    });
+  }
+
+  if (mobileOverlay) {
+    mobileOverlay.addEventListener('click', closeMobileMenu);
   }
 
   mobileNavLinks.forEach(link => {
-    link.addEventListener('click', () => {
-      if (mobileDrawer.classList.contains('open')) {
-        toggleMenu();
-      }
-    });
+    link.addEventListener('click', closeMobileMenu);
+  });
+
+  // Close when pressing Escape key
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && mobileDrawer && mobileDrawer.classList.contains('open')) {
+      closeMobileMenu();
+    }
   });
 
   /* ==========================================

@@ -24,7 +24,8 @@
   <!-- Stylesheets -->
   <link rel="stylesheet" href="styles.css">
 </head>
-<body>
+<body class="light-theme">
+  <script>if (localStorage.getItem('portfolio_theme') === 'dark') document.body.classList.remove('light-theme');</script>
 
   <!-- Background Glows -->
   <div class="glow-bg glow-bg-1"></div>
@@ -79,6 +80,7 @@
       <li><a href="contact.html" class="mobile-nav-link mobile-btn">Contact Me</a></li>
     </ul>
   </div>
+  <div class="mobile-overlay"></div>
 
   <main>
     <!-- 1. Hero Section -->
