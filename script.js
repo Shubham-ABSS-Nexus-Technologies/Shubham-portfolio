@@ -1,6 +1,129 @@
 document.addEventListener('DOMContentLoaded', () => {
 
   /* ==========================================
+     0. CLOUDFLARE D1 SYNC & TELEMETRY HELPERS
+     ========================================== */
+  let cloudAiRules = [];
+
+  function escapeHtmlSafe(str) {
+    if (str === null || str === undefined) return '';
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function sendCloudSubmit(payload) {
+    try {
+      fetch('/api/submit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+        keepalive: true
+      }).catch(() => {});
+    } catch { /* silent on static hosts */ }
+  }
+
+  async function loadCloudConfig() {
+    try {
+      const res = await fetch('/api/public-config', { cache: 'no-store' });
+      const contentType = res.headers.get('content-type') || '';
+      if (!res.ok || !contentType.includes('application/json')) return;
+      const data = await res.json();
+      if (!data || !data.configured) return;
+
+      const s = data.settings || {};
+
+      // 1. Hero Badge override
+      const heroBadge = document.querySelector('.hero-section .badge');
+      if (heroBadge && s.hero_badge) {
+        heroBadge.textContent = s.hero_badge;
+      }
+
+      // 2. Metrics override
+      if (s.metrics_json) {
+        try {
+          const m = JSON.parse(s.metrics_json);
+          const targets = [m.students, m.projects, m.retention, m.leadership];
+          document.querySelectorAll('.metrics-grid .metric-number').forEach((el, idx) => {
+            if (targets[idx]) {
+              el.setAttribute('data-target', String(targets[idx]));
+              if (el.dataset.animated === 'true') el.textContent = String(targets[idx]);
+            }
+          });
+        } catch { /* ignore malformed metrics json */ }
+      }
+
+      // 3. Optional Announcement Banner
+      if (s.announcement_enabled === '1' && s.announcement_text && !document.querySelector('.cloud-announcement-bar')) {
+        const bar = document.createElement('div');
+        bar.className = 'cloud-announcement-bar';
+        bar.style.cssText = 'background: linear-gradient(90deg, #0284c7, #0369a1); color: #fff; text-align: center; padding: 0.45rem 1rem; font-size: 0.8rem; font-weight: 600;';
+        const textHtml = escapeHtmlSafe(s.announcement_text);
+        if (s.announcement_link) {
+          bar.innerHTML = `<a href="${escapeHtmlSafe(s.announcement_link)}" target="_blank" rel="noopener noreferrer" style="color: #fff; text-decoration: underline;">${textHtml} &#8599;</a>`;
+        } else {
+          bar.textContent = s.announcement_text;
+        }
+        const mainEl = document.querySelector('main');
+        if (mainEl) mainEl.prepend(bar);
+      }
+
+      // 4. Dynamic Projects on projects.html
+      const projectsGrid = document.querySelector('.projects-grid');
+      if (projectsGrid && Array.isArray(data.projects) && data.projects.length > 0) {
+        data.projects.forEach(p => {
+          const article = document.createElement('article');
+          article.className = 'project-card glass-card reveal active';
+          const liveBtn = p.live_url
+            ? `<a href="${escapeHtmlSafe(p.live_url)}" target="_blank" rel="noopener noreferrer" class="btn btn-primary" style="padding: 0.5rem 1rem; font-size: 0.85rem;">${escapeHtmlSafe(p.cta_text || 'Visit Live Portal')} &#8599;</a>`
+            : '';
+          article.innerHTML = `
+            <div class="project-img-wrapper">
+              <img src="${escapeHtmlSafe(p.image_url || 'assets/proj_portfolio.png')}" alt="${escapeHtmlSafe(p.title)}" class="project-img">
+            </div>
+            <div class="project-content">
+              <span class="project-tag">${escapeHtmlSafe(p.tag)}</span>
+              <h3>${escapeHtmlSafe(p.title)}</h3>
+              <p>${escapeHtmlSafe(p.description)}</p>
+              <div style="margin-top: 1rem; display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                ${liveBtn}
+                <a href="${escapeHtmlSafe(p.secondary_url || 'contact.html')}" class="btn btn-secondary" style="padding: 0.5rem 1rem; font-size: 0.85rem;">${escapeHtmlSafe(p.secondary_text || 'Inquire Solutions')}</a>
+              </div>
+            </div>
+          `;
+          projectsGrid.prepend(article);
+        });
+      }
+
+      // 5. Custom AI Knowledge Rules
+      if (Array.isArray(data.aiKnowledge)) {
+        cloudAiRules = data.aiKnowledge;
+      }
+    } catch { /* ignore on static server */ }
+  }
+
+  loadCloudConfig();
+  sendCloudSubmit({
+    type: 'event',
+    eventType: 'page_view',
+    pagePath: window.location.pathname || '/'
+  });
+
+  document.querySelectorAll('a[href*="abssnexus.in"]').forEach(link => {
+    link.addEventListener('click', () => {
+      sendCloudSubmit({
+        type: 'event',
+        eventType: 'cta_click',
+        pagePath: window.location.pathname || '/',
+        meta: 'abssnexus.in'
+      });
+    });
+  });
+
+  /* ==========================================
      1. THEME SYSTEM (LIGHT DEFAULT / DARK TOGGLE)
      ========================================== */
   const savedTheme = localStorage.getItem('portfolio_theme') || 'light';
@@ -301,6 +424,11 @@ document.addEventListener('DOMContentLoaded', () => {
     if (meetingModal) {
       meetingModal.classList.add('active');
       document.body.style.overflow = 'hidden';
+      sendCloudSubmit({
+        type: 'event',
+        eventType: 'meeting_open',
+        pagePath: window.location.pathname || '/'
+      });
     }
   };
 
@@ -348,6 +476,14 @@ document.addEventListener('DOMContentLoaded', () => {
       submitBtn.disabled = true;
       submitBtn.textContent = 'Confirming Slot...';
 
+      sendCloudSubmit({
+        type: 'booking',
+        name: mName,
+        email: mEmail,
+        slot: selectedSlot,
+        agenda: mTopic
+      });
+
       setTimeout(() => {
         submitBtn.disabled = false;
         submitBtn.textContent = 'Schedule 15-Min Call';
@@ -386,6 +522,11 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!aiChatWindow) return;
     aiChatWindow.classList.toggle('open');
     if (aiChatWindow.classList.contains('open')) {
+      sendCloudSubmit({
+        type: 'event',
+        eventType: 'ai_open',
+        pagePath: window.location.pathname || '/'
+      });
       setTimeout(() => aiChatInput && aiChatInput.focus(), 250);
     }
   }
@@ -558,9 +699,42 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   };
 
+  // Detect rough Hinglish/Hindi query for dynamic D1 rules
+  function isHinglishQuery(q) {
+    return /\b(kya|hai|kaise|kaun|kon|batao|karo|kitna|kitne|kaha|kab|mera|aap|ham|mujhe|bhai)\b/.test(q);
+  }
+
+  function matchCloudAiRule(q) {
+    for (const rule of cloudAiRules) {
+      const kws = String(rule.keywords || '')
+        .split(',')
+        .map(k => k.trim().toLowerCase())
+        .filter(Boolean);
+      if (kws.some(kw => q.includes(kw))) {
+        const text = isHinglishQuery(q) && rule.answer_hi ? rule.answer_hi : rule.answer_en;
+        return {
+          kbId: rule.id,
+          topic: rule.category || 'Custom Rule',
+          html: escapeHtmlSafe(text).replace(/\n/g, '<br>')
+        };
+      }
+    }
+    return null;
+  }
+
   // Bilingual NLP Knowledge Engine
-  function getAiResponse(rawQuery) {
+  function getAiResponse(rawQuery, metaOut) {
     const q = rawQuery.toLowerCase().trim();
+
+    // 0. Check Admin-managed D1 Knowledge Rules first
+    const cloudMatch = matchCloudAiRule(q);
+    if (cloudMatch) {
+      if (metaOut) {
+        metaOut.topic = cloudMatch.topic;
+        metaOut.kbId = cloudMatch.kbId;
+      }
+      return cloudMatch.html;
+    }
 
     // 1. GREETINGS (English + Hinglish)
     if (/^(hi|hello|hey|namaste|pranam|kaise ho|kya haal|good morning|good evening|yo)\b/.test(q)) {
@@ -798,8 +972,16 @@ document.addEventListener('DOMContentLoaded', () => {
 
     setTimeout(() => {
       typingBubble.remove();
-      const botResponse = getAiResponse(text);
+      const meta = { topic: 'portfolio', kbId: null };
+      const botResponse = getAiResponse(text, meta);
       appendAiMessage(botResponse, 'bot');
+      sendCloudSubmit({
+        type: 'ai_log',
+        query: text,
+        matchedTopic: meta.topic,
+        kbId: meta.kbId,
+        pagePath: window.location.pathname || '/'
+      });
     }, 450);
   }
 
@@ -876,6 +1058,14 @@ document.addEventListener('DOMContentLoaded', () => {
         };
 
         try {
+          sendCloudSubmit({
+            type: 'inquiry',
+            name: payload.name,
+            email: payload.email,
+            inquiry: payload.inquiry,
+            message: payload.message
+          });
+
           await fetch('https://api.web3forms.com/submit', {
             method: 'POST',
             headers: {
@@ -894,7 +1084,7 @@ document.addEventListener('DOMContentLoaded', () => {
           formStatus.innerHTML = `
             <div style="background: rgba(16, 185, 129, 0.15); border: 1px solid #10b981; padding: 1rem; border-radius: 8px; color: #10b981;">
               <strong>Message Sent Successfully!</strong><br>
-              Thank you, ${payload.name}. Your inquiry has been sent directly to Shubham's inbox. You will receive a response shortly.
+              Thank you, ${escapeHtmlSafe(payload.name)}. Your inquiry has been sent directly to Shubham's inbox. You will receive a response shortly.
             </div>
           `;
           formStatus.style.display = 'block';
@@ -904,7 +1094,7 @@ document.addEventListener('DOMContentLoaded', () => {
           formStatus.innerHTML = `
             <div style="background: rgba(16, 185, 129, 0.15); border: 1px solid #10b981; padding: 1rem; border-radius: 8px; color: #10b981;">
               <strong>Message Recorded Successfully!</strong><br>
-              Thank you, ${payload.name}. Your inquiry has been logged directly for Shubham (${payload.email}).
+              Thank you, ${escapeHtmlSafe(payload.name)}. Your inquiry has been logged directly for Shubham (${escapeHtmlSafe(payload.email)}).
             </div>
           `;
           formStatus.style.display = 'block';

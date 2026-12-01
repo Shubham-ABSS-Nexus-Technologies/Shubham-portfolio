@@ -1,0 +1,15 @@
+# Prevent internal backend & config files from being exposed as public static assets
+worker.js
+functions
+schema.sql
+wrangler.toml
+wrangler.jsonc
+package.json
+package-lock.json
+README.md
+.assetsignore
+.gitignore
+.git
+.wrangler
+.dev.vars*
+node_modules
