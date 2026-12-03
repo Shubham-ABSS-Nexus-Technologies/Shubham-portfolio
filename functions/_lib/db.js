@@ -74,6 +74,16 @@ const SCHEMA_STATEMENTS = [
     locked_until INTEGER NOT NULL DEFAULT 0,
     updated_at INTEGER NOT NULL DEFAULT 0
   )`,
+  `CREATE TABLE IF NOT EXISTS visitor_ips (
+    ip_hash TEXT PRIMARY KEY,
+    ip_address TEXT NOT NULL,
+    country TEXT DEFAULT '',
+    city TEXT DEFAULT '',
+    open_count INTEGER NOT NULL DEFAULT 1,
+    last_page TEXT DEFAULT '/',
+    first_seen TEXT NOT NULL DEFAULT (datetime('now')),
+    last_seen TEXT NOT NULL DEFAULT (datetime('now'))
+  )`,
   `INSERT OR IGNORE INTO site_settings (key, value) VALUES
     ('announcement_enabled', '0'),
     ('announcement_text', 'Now accepting Q1 2027 Enterprise Cloud & AI Automation consultations at ABSS Nexus Technologies.'),

@@ -80,6 +80,19 @@ CREATE TABLE IF NOT EXISTS auth_rate_limits (
   updated_at INTEGER NOT NULL DEFAULT 0
 );
 
+CREATE TABLE IF NOT EXISTS visitor_ips (
+  ip_hash TEXT PRIMARY KEY,
+  ip_address TEXT NOT NULL,
+  country TEXT DEFAULT '',
+  city TEXT DEFAULT '',
+  open_count INTEGER NOT NULL DEFAULT 1,
+  last_page TEXT DEFAULT '/',
+  first_seen TEXT NOT NULL DEFAULT (datetime('now')),
+  last_seen TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE INDEX IF NOT EXISTS idx_visitor_ips_opens ON visitor_ips(open_count DESC, last_seen DESC);
+
 CREATE INDEX IF NOT EXISTS idx_inquiries_status ON inquiries(status, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_bookings_status ON bookings(status, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_ai_logs_created ON ai_logs(created_at DESC);

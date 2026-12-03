@@ -143,11 +143,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   async function loadAllDashboardData() {
-    try {
-      await Promise.all([loadOverview(), loadInquiries(), loadBookings(), loadContent(), loadAiPanel()]);
-    } catch (err) {
-      showToast(err.message || 'Database not ready yet');
-    }
+    await Promise.all([loadOverview(), loadInquiries(), loadBookings(), loadContent(), loadAiPanel()]);
   }
 
   async function loadOverview() {
@@ -158,6 +154,7 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('kpi-total-inq').textContent = s.totalInquiries || 0;
     document.getElementById('kpi-bookings').textContent = s.totalBookings || 0;
     document.getElementById('kpi-confirmed-bookings').textContent = s.confirmedBookings || 0;
+    document.getElementById('kpi-unique-visitors').textContent = s.uniqueVisitors || 0;
     document.getElementById('kpi-views').textContent = s.pageViews || 0;
     document.getElementById('kpi-cta-clicks').textContent = s.ctaClicks || 0;
     document.getElementById('kpi-ai-queries').textContent = s.aiQueries || 0;
@@ -218,6 +215,28 @@ document.addEventListener('DOMContentLoaded', () => {
           </div>
         `).join('')
       : '<div class="empty-state">AI conversation logs will appear here.</div>';
+
+    const visitorIpsEl = document.getElementById('overview-visitor-ips');
+    if (visitorIpsEl) {
+      visitorIpsEl.innerHTML = (data.visitorIps || []).length
+        ? data.visitorIps.map(v => {
+            const loc = [v.city, v.country].filter(Boolean).join(', ');
+            const opensLabel = v.open_count === 1 ? '1 open' : `${v.open_count} opens`;
+            return `
+              <div class="glass-card" style="padding: 0.75rem 0.9rem;">
+                <div class="record-top">
+                  <div>
+                    <strong>${esc(v.ip_address)}</strong>
+                    ${loc ? `<span style="font-size: 0.8rem; color: var(--text-muted); margin-left: 0.4rem;">(${esc(loc)})</span>` : ''}
+                  </div>
+                  <span class="status-pill status-new">${esc(opensLabel)}</span>
+                </div>
+                <div class="record-meta">Last page: ${esc(v.last_page)} &bull; First seen: ${esc(v.first_seen)} &bull; Last seen: ${esc(v.last_seen)}</div>
+              </div>
+            `;
+          }).join('')
+        : '<div class="empty-state">Unique visitor IPs and repeat open counts will appear here.</div>';
+    }
   }
 
   async function loadInquiries() {

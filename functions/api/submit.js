@@ -1,6 +1,22 @@
 import { json, parseJsonBody, cleanText, isValidEmail } from '../_lib/http.js';
 import { getDb } from '../_lib/db.js';
 
+async function getVisitorIdentity(request) {
+  const rawIp =
+    request.headers.get('CF-Connecting-IP') ||
+    (request.headers.get('X-Forwarded-For') || '').split(',')[0].trim() ||
+    'unknown';
+  const ipAddress = cleanText(rawIp, 64, 'unknown');
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`visitor:${ipAddress}`));
+  const ipHash = Array.from(new Uint8Array(digest))
+    .map(b => b.toString(16).padStart(2, '0'))
+    .join('')
+    .slice(0, 32);
+  const country = cleanText(request.cf?.country, 16, '');
+  const city = cleanText(request.cf?.city, 64, '');
+  return { ipHash, ipAddress, country, city };
+}
+
 export async function onRequestPost({ request, env }) {
   const db = await getDb(env);
   if (!db) {
@@ -75,10 +91,31 @@ export async function onRequestPost({ request, env }) {
         return json({ error: 'Unsupported event type.' }, 400);
       }
 
-      await db
-        .prepare('INSERT INTO analytics_events (event_type, page_path, meta) VALUES (?, ?, ?)')
-        .bind(eventType, pagePath, meta)
-        .run();
+      if (eventType === 'page_view') {
+        const visitor = await getVisitorIdentity(request);
+        await db.batch([
+          db
+            .prepare('INSERT INTO analytics_events (event_type, page_path, meta) VALUES (?, ?, ?)')
+            .bind(eventType, pagePath, meta),
+          db
+            .prepare(
+              `INSERT INTO visitor_ips (ip_hash, ip_address, country, city, open_count, last_page)
+               VALUES (?, ?, ?, ?, 1, ?)
+               ON CONFLICT(ip_hash) DO UPDATE SET
+                 open_count = visitor_ips.open_count + 1,
+                 last_page = excluded.last_page,
+                 country = COALESCE(NULLIF(excluded.country, ''), visitor_ips.country),
+                 city = COALESCE(NULLIF(excluded.city, ''), visitor_ips.city),
+                 last_seen = datetime('now')`
+            )
+            .bind(visitor.ipHash, visitor.ipAddress, visitor.country, visitor.city, pagePath)
+        ]);
+      } else {
+        await db
+          .prepare('INSERT INTO analytics_events (event_type, page_path, meta) VALUES (?, ?, ?)')
+          .bind(eventType, pagePath, meta)
+          .run();
+      }
 
       return json({ stored: true });
     }
