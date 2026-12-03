@@ -14,10 +14,7 @@ enabled = true
 [observability.traces]
 enabled = true
 
-# Bind your Cloudflare D1 database (Variable name: DB) in Cloudflare Dashboard
-# -> Workers & Pages -> shubham-portfolio -> Bindings -> Add -> D1 database (Variable name: DB)
-# Or uncomment below with your D1 database UUID for Wrangler CLI deployments:
-# [[d1_databases]]
-# binding = "DB"
-# database_name = "shubham-portfolio-db"
-# database_id = "YOUR_D1_DATABASE_ID"
+[[d1_databases]]
+binding = "DB"
+database_name = "shubham-portfolio-db"
+database_id = "9cd33753-f2aa-41ef-9afd-4396f8dd13c7"
